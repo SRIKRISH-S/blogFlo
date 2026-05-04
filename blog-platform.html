@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inkwell — A Modern Blog Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --text: #e8e0d5;
+    --text-muted: #7a7268;
+    --accent: #c8a96e;
+    --accent-dim: #8a7149;
+    --accent-glow: rgba(200,169,110,0.12);
+    --red: #c0392b;
+    --green: #27ae60;
+    --radius: 4px;
+    --shadow: 0 4px 32px rgba(0,0,0,0.5);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Animations ── */
+  @keyframes fadeIn { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes slideDown { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.5;} }
+
+  .fade-in { animation: fadeIn 0.4s ease forwards; }
+
+  /* ── Navbar ── */
+  #navbar {
+    position: sticky; top:0; z-index:100;
+    background: rgba(13,13,13,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex; align-items:center; justify-content:space-between;
+    height: 60px;
+  }
+
+  .nav-brand {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+    cursor: pointer;
+    display: flex; align-items:center; gap:8px;
+  }
+  .nav-brand span { font-style:italic; }
+
+  .nav-actions { display:flex; align-items:center; gap:12px; }
+
+  .nav-user {
+    display:flex; align-items:center; gap:8px;
+    font-size: 0.85rem; color: var(--text-muted);
+  }
+  .nav-avatar {
+    width:32px; height:32px; border-radius:50%;
+    background: var(--accent-dim);
+    display:flex; align-items:center; justify-content:center;
+    font-size:0.8rem; font-weight:600; color:var(--bg);
+    flex-shrink:0;
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    padding: 8px 18px;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    border: none;
+    outline: none;
+    display: inline-flex; align-items:center; gap:6px;
+    text-decoration:none;
+    white-space:nowrap;
+  }
+  .btn-primary { background:var(--accent); color:var(--bg); }
+  .btn-primary:hover { background:#d4b87e; transform:translateY(-1px); box-shadow:0 4px 16px rgba(200,169,110,0.25); }
+  .btn-ghost { background:transparent; color:var(--text-muted); border:1px solid var(--border); }
+  .btn-ghost:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-danger { background:transparent; color:var(--red); border:1px solid rgba(192,57,43,0.3); }
+  .btn-danger:hover { background:rgba(192,57,43,0.1); }
+  .btn-sm { padding:5px 12px; font-size:0.78rem; }
+  .btn:disabled { opacity:0.5; pointer-events:none; }
+
+  /* ── Forms & Inputs ── */
+  .form-group { display:flex; flex-direction:column; gap:6px; margin-bottom:18px; }
+  label { font-size:0.82rem; font-weight:500; color:var(--text-muted); letter-spacing:0.5px; text-transform:uppercase; }
+  input, textarea, select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.92rem;
+    padding: 10px 14px;
+    transition: border 0.18s;
+    outline:none;
+    width:100%;
+  }
+  input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+  textarea { resize:vertical; min-height:120px; }
+  .input-error { border-color: var(--red) !important; }
+  .error-msg { font-size:0.78rem; color:var(--red); margin-top:2px; }
+
+  /* ── Modal / Auth ── */
+  .overlay {
+    position:fixed; inset:0; z-index:200;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter:blur(4px);
+    display:flex; align-items:center; justify-content:center;
+    animation: fadeIn 0.2s ease;
+  }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 40px;
+    width: 100%; max-width: 420px;
+    box-shadow: var(--shadow);
+    animation: slideDown 0.3s ease;
+  }
+  .modal h2 {
+    font-family:'Playfair Display',serif;
+    font-size:1.8rem; font-weight:700;
+    margin-bottom:6px;
+  }
+  .modal .subtitle { color:var(--text-muted); font-size:0.88rem; margin-bottom:28px; }
+  .modal-footer { margin-top:20px; text-align:center; font-size:0.85rem; color:var(--text-muted); }
+  .modal-footer a { color:var(--accent); cursor:pointer; text-decoration:none; }
+  .modal-footer a:hover { text-decoration:underline; }
+  .modal-close { position:absolute; top:16px; right:20px; background:none; border:none; color:var(--text-muted); font-size:1.4rem; cursor:pointer; }
+
+  /* ── Toast ── */
+  #toast-container {
+    position:fixed; bottom:24px; right:24px; z-index:500;
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .toast {
+    background: var(--surface2);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 12px 18px;
+    font-size:0.88rem;
+    box-shadow: var(--shadow);
+    animation: slideDown 0.3s ease;
+    max-width:320px;
+  }
+  .toast.success { border-color:var(--green); }
+  .toast.error { border-color:var(--red); }
+
+  /* ── Main Layout ── */
+  #app { display:flex; flex-direction:column; min-height:100vh; }
+  #page { flex:1; }
+
+  /* ── Landing / Feed ── */
+  #home-page { max-width:1100px; margin:0 auto; padding:48px 24px; }
+
+  .hero {
+    text-align:center; padding:64px 0 48px;
+    border-bottom:1px solid var(--border);
+    margin-bottom:48px;
+  }
+  .hero h1 {
+    font-family:'Playfair Display',serif;
+    font-size:clamp(2.5rem,5vw,4rem);
+    font-weight:900; line-height:1.1;
+    margin-bottom:16px;
+  }
+  .hero h1 em { color:var(--accent); font-style:italic; }
+  .hero p { color:var(--text-muted); font-size:1.05rem; max-width:520px; margin:0 auto 28px; }
+
+  .section-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:28px;
+  }
+  .section-title {
+    font-family:'Playfair Display',serif;
+    font-size:1.4rem; font-weight:700;
+  }
+  .section-title::after {
+    content:'';
+    display:block; height:2px;
+    background: var(--accent);
+    width:40px; margin-top:4px;
+  }
+
+  /* ── Post Grid ── */
+  .posts-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:24px; }
+
+  .post-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:28px;
+    cursor:pointer;
+    transition: all 0.22s ease;
+    display:flex; flex-direction:column;
+    position:relative; overflow:hidden;
+  }
+  .post-card::before {
+    content:'';
+    position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity:0; transition:opacity 0.22s;
+  }
+  .post-card:hover { border-color:var(--accent-dim); transform:translateY(-3px); box-shadow:0 8px 32px rgba(0,0,0,0.4); }
+  .post-card:hover::before { opacity:1; }
+
+  .post-category {
+    font-size:0.72rem; font-weight:600; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--accent); margin-bottom:12px;
+    font-family:'DM Mono',monospace;
+  }
+  .post-title {
+    font-family:'Playfair Display',serif;
+    font-size:1.2rem; font-weight:700; line-height:1.3;
+    margin-bottom:10px; color:var(--text);
+  }
+  .post-excerpt {
+    font-size:0.88rem; color:var(--text-muted);
+    line-height:1.6; flex:1; margin-bottom:18px;
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .post-meta {
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:0.78rem; color:var(--text-muted);
+    padding-top:16px; border-top:1px solid var(--border);
+  }
+  .post-author { display:flex; align-items:center; gap:8px; }
+  .mini-avatar {
+    width:24px; height:24px; border-radius:50%;
+    background:var(--accent-dim);
+    display:flex; align-items:center; justify-content:center;
+    font-size:0.65rem; font-weight:700; color:var(--bg);
+  }
+  .post-stats { display:flex; align-items:center; gap:12px; }
+  .stat { display:flex; align-items:center; gap:4px; }
+
+  .no-posts {
+    grid-column:1/-1; text-align:center;
+    padding:80px 0; color:var(--text-muted);
+  }
+  .no-posts .icon { font-size:3rem; margin-bottom:12px; opacity:0.4; }
+  .no-posts h3 { font-family:'Playfair Display',serif; font-size:1.4rem; margin-bottom:8px; color:var(--text); }
+
+  /* ── Post Detail ── */
+  #post-detail { max-width:780px; margin:0 auto; padding:48px 24px; }
+
+  .back-btn {
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:0.85rem; color:var(--text-muted);
+    cursor:pointer; margin-bottom:36px;
+    background:none; border:none;
+    transition:color 0.18s;
+  }
+  .back-btn:hover { color:var(--accent); }
+
+  .post-header { margin-bottom:36px; }
+  .post-full-category {
+    font-size:0.72rem; font-weight:600; letter-spacing:1.5px;
+    text-transform:uppercase; color:var(--accent);
+    font-family:'DM Mono',monospace; margin-bottom:16px;
+  }
+  .post-full-title {
+    font-family:'Playfair Display',serif;
+    font-size:clamp(1.8rem,4vw,2.8rem);
+    font-weight:900; line-height:1.15;
+    margin-bottom:20px;
+  }
+  .post-full-meta {
+    display:flex; align-items:center; gap:16px;
+    font-size:0.85rem; color:var(--text-muted);
+    padding:16px 0;
+    border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+    flex-wrap:wrap;
+  }
+  .post-full-actions { display:flex; align-items:center; gap:8px; margin-left:auto; }
+
+  .post-body {
+    font-size:1.02rem; line-height:1.85;
+    color:#ccc5b8; padding:36px 0;
+    border-bottom:1px solid var(--border);
+    white-space:pre-wrap;
+  }
+
+  /* ── Comments ── */
+  #comments-section { padding:40px 0; }
+  .comments-title {
+    font-family:'Playfair Display',serif;
+    font-size:1.4rem; font-weight:700; margin-bottom:28px;
+    display:flex; align-items:center; gap:12px;
+  }
+  .comments-count {
+    font-family:'DM Mono',monospace;
+    font-size:0.85rem; color:var(--accent);
+    background:var(--accent-glow); border:1px solid var(--accent-dim);
+    padding:2px 10px; border-radius:100px;
+  }
+
+  .comment-form {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:8px; padding:24px; margin-bottom:32px;
+  }
+  .comment-form h4 { font-weight:600; margin-bottom:16px; font-size:0.95rem; }
+
+  .comment-item {
+    display:flex; gap:14px; margin-bottom:24px;
+    animation: fadeIn 0.3s ease;
+  }
+  .comment-avatar {
+    width:36px; height:36px; border-radius:50%;
+    background:var(--surface2); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    font-size:0.8rem; font-weight:700; color:var(--accent);
+    flex-shrink:0;
+  }
+  .comment-content { flex:1; }
+  .comment-header { display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap; }
+  .comment-author { font-weight:600; font-size:0.9rem; }
+  .comment-date { font-size:0.78rem; color:var(--text-muted); }
+  .comment-text { font-size:0.9rem; color:#ccc5b8; line-height:1.65; }
+  .comment-delete {
+    background:none; border:none; cursor:pointer;
+    color:var(--text-muted); font-size:0.75rem;
+    padding:2px 6px; border-radius:var(--radius);
+    transition:color 0.15s;
+    margin-left:auto;
+  }
+  .comment-delete:hover { color:var(--red); }
+
+  /* ── Write/Edit Post ── */
+  #write-page { max-width:820px; margin:0 auto; padding:48px 24px; }
+
+  .write-header {
+    margin-bottom:36px; padding-bottom:24px;
+    border-bottom:1px solid var(--border);
+  }
+  .write-header h1 { font-family:'Playfair Display',serif; font-size:2rem; font-weight:900; }
+  .write-header p { color:var(--text-muted); margin-top:4px; }
+
+  .write-form { display:flex; flex-direction:column; gap:0; }
+
+  #post-title-input {
+    font-family:'Playfair Display',serif;
+    font-size:1.6rem; font-weight:700;
+    background:transparent; border:none;
+    border-bottom:2px solid var(--border);
+    border-radius:0; padding:16px 0;
+    margin-bottom:20px; color:var(--text);
+  }
+  #post-title-input:focus { border-bottom-color:var(--accent); box-shadow:none; }
+  #post-title-input::placeholder { color:var(--text-muted); }
+
+  #post-content-input {
+    font-size:1rem; line-height:1.8;
+    min-height:360px; font-family:'DM Sans',sans-serif;
+  }
+
+  .write-toolbar {
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    margin-bottom:20px;
+  }
+
+  .char-count {
+    font-size:0.78rem; color:var(--text-muted);
+    font-family:'DM Mono',monospace; margin-left:auto;
+  }
+
+  /* ── Profile ── */
+  #profile-page { max-width:900px; margin:0 auto; padding:48px 24px; }
+  .profile-banner {
+    background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%);
+    border:1px solid var(--border); border-radius:12px;
+    padding:40px; margin-bottom:36px;
+    display:flex; align-items:center; gap:24px; flex-wrap:wrap;
+  }
+  .profile-big-avatar {
+    width:72px; height:72px; border-radius:50%;
+    background: linear-gradient(135deg, var(--accent-dim), var(--accent));
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.8rem; font-weight:700; color:var(--bg);
+    flex-shrink:0;
+  }
+  .profile-info h2 { font-family:'Playfair Display',serif; font-size:1.6rem; font-weight:700; }
+  .profile-info p { color:var(--text-muted); font-size:0.9rem; }
+  .profile-stats { display:flex; gap:24px; margin-left:auto; flex-wrap:wrap; }
+  .profile-stat { text-align:center; }
+  .profile-stat .val { font-family:'Playfair Display',serif; font-size:1.8rem; font-weight:900; color:var(--accent); }
+  .profile-stat .lbl { font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; }
+
+  /* ── Divider ── */
+  .divider { border:none; border-top:1px solid var(--border); margin:32px 0; }
+
+  /* ── Tag/Badge ── */
+  .tag {
+    display:inline-flex; align-items:center;
+    background:var(--accent-glow); border:1px solid var(--accent-dim);
+    color:var(--accent); font-size:0.72rem; font-weight:500;
+    padding:3px 10px; border-radius:100px;
+    font-family:'DM Mono',monospace;
+  }
+
+  /* ── Search Bar ── */
+  .search-bar {
+    position:relative; max-width:340px;
+  }
+  .search-bar input {
+    padding-left:36px;
+    background:var(--surface2);
+  }
+  .search-icon {
+    position:absolute; left:10px; top:50%; transform:translateY(-50%);
+    color:var(--text-muted); font-size:0.9rem; pointer-events:none;
+  }
+
+  /* ── Category filter ── */
+  .category-pills {
+    display:flex; gap:8px; flex-wrap:wrap; margin-bottom:28px;
+  }
+  .pill {
+    font-size:0.78rem; padding:5px 14px;
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:100px; cursor:pointer; color:var(--text-muted);
+    transition:all 0.15s; font-family:'DM Mono',monospace;
+  }
+  .pill:hover, .pill.active { background:var(--accent-glow); border-color:var(--accent-dim); color:var(--accent); }
+
+  /* ── Loading ── */
+  .spinner {
+    width:28px; height:28px; border:2px solid var(--border);
+    border-top-color:var(--accent); border-radius:50%;
+    animation:spin 0.7s linear infinite;
+  }
+  .loading-center { display:flex; justify-content:center; padding:60px; }
+
+  /* ── Footer ── */
+  footer {
+    border-top:1px solid var(--border);
+    padding:24px 32px;
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:0.8rem; color:var(--text-muted); flex-wrap:wrap; gap:8px;
+  }
+  .footer-brand { font-family:'Playfair Display',serif; color:var(--accent); font-size:1rem; }
+
+  /* ── Responsive ── */
+  @media(max-width:640px){
+    #navbar { padding:0 16px; }
+    .hero { padding:40px 0 32px; }
+    .modal { padding:28px 20px; }
+    .profile-banner { flex-direction:column; }
+    .profile-stats { margin-left:0; }
+  }
+
+  /* ── Confirmation Dialog ── */
+  .confirm-dialog {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:8px; padding:28px;
+    max-width:360px; width:100%;
+    text-align:center; box-shadow:var(--shadow);
+    animation:slideDown 0.2s ease;
+  }
+  .confirm-dialog h3 { font-family:'Playfair Display',serif; font-size:1.2rem; margin-bottom:10px; }
+  .confirm-dialog p { color:var(--text-muted); font-size:0.88rem; margin-bottom:24px; }
+  .confirm-actions { display:flex; gap:10px; justify-content:center; }
+</style>
+</head>
+<body>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<!-- Navbar -->
+<nav id="navbar">
+  <div class="nav-brand" onclick="navigate('home')"><span>Ink</span>well</div>
+  <div class="nav-actions" id="nav-actions"></div>
+</nav>
+
+<div id="app">
+  <div id="page"></div>
+  <footer>
+    <div class="footer-brand"><em>Ink</em>well</div>
+    <div>A modern platform for writers & readers</div>
+    <div>© 2025 Inkwell</div>
+  </footer>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   INKWELL BLOG PLATFORM — Full Stack Simulation
+   LocalStorage-backed REST-like data layer
+   ═══════════════════════════════════════════════════ */
+
+// ── DB Layer ──────────────────────────────────────────
+const DB = {
+  get: (key) => JSON.parse(localStorage.getItem('inkwell_' + key) || 'null'),
+  set: (key, val) => localStorage.setItem('inkwell_' + key, JSON.stringify(val)),
+
+  // Users
+  getUsers: () => DB.get('users') || [],
+  saveUsers: (u) => DB.set('users', u),
+  getUserById: (id) => DB.getUsers().find(u => u.id === id),
+
+  // Posts
+  getPosts: () => DB.get('posts') || [],
+  savePosts: (p) => DB.set('posts', p),
+  getPostById: (id) => DB.getPosts().find(p => p.id === id),
+
+  // Comments
+  getComments: () => DB.get('comments') || [],
+  saveComments: (c) => DB.set('comments', c),
+  getCommentsByPost: (postId) => DB.getComments().filter(c => c.postId === postId),
+
+  // Session
+  getSession: () => DB.get('session'),
+  setSession: (user) => DB.set('session', user),
+  clearSession: () => localStorage.removeItem('inkwell_session'),
+};
+
+// Seed demo data if fresh
+function seedDemoData() {
+  if (DB.get('seeded')) return;
+  const users = [
+    { id: 'u1', username: 'eleanor_wright', email: 'eleanor@inkwell.io', password: 'demo123', name: 'Eleanor Wright', bio: 'Essayist & novelist. Writing about the human condition.', joined: '2024-11-01' },
+    { id: 'u2', username: 'marcus_chen', email: 'marcus@inkwell.io', password: 'demo123', name: 'Marcus Chen', bio: 'Tech writer & philosopher. Exploring AI and culture.', joined: '2024-11-15' },
+    { id: 'u3', username: 'priya_nair', email: 'priya@inkwell.io', password: 'demo123', name: 'Priya Nair', bio: 'Poet and short-story writer from Chennai.', joined: '2025-01-10' },
+  ];
+  const posts = [
+    { id: 'p1', authorId: 'u1', title: 'On the Art of Slow Reading', category: 'Literature', excerpt: 'In an age of infinite scroll and dopamine hits, reclaiming the patience to read slowly is a radical act.', content: 'In an age of infinite scroll and dopamine hits, reclaiming the patience to read slowly is a radical act.\n\nWhen I was twelve, I spent an entire summer with a single book. Not because I had no others, but because I refused to leave until I understood every sentence. My grandmother called it stubbornness. My teacher called it curiosity. Looking back, I think it was the first time I truly respected language.\n\nSlow reading is not passive. It is a discipline — a deliberate resistance to the noise. When you slow down, margins become conversation partners. You begin to notice the architecture of a sentence, the weight of a word chosen over another, the silence between paragraphs.\n\nThe French philosopher Paul Valéry wrote that a poem is never finished, only abandoned. I would argue the same about reading. You never truly finish a great book — you abandon it, temporarily, until life has given you more to bring back to the page.\n\nSo tonight, close your seventeen open tabs. Make tea. Let one book hold your complete attention for an hour. The internet will still be broken when you return.', createdAt: '2025-03-12T10:22:00Z', updatedAt: null },
+    { id: 'p2', authorId: 'u2', title: 'The Quiet Intelligence of Large Language Models', category: 'Technology', excerpt: 'LLMs are not conscious, but they have reshaped what it means to think alongside a machine.', content: 'LLMs are not conscious. Let me say that plainly, before we proceed into murkier water.\n\nAnd yet — sitting with one at two in the morning, asking it to help untangle a philosophical knot I have carried for years — there is something that feels unmistakably like collaboration. Not with a mind. But with a mirror trained on all of human writing.\n\nThe interesting question is not whether these models "understand." The interesting question is what it means for human thought when we routinely externalize reflection to a statistical engine.\n\nWe have always used tools to think. Writing itself is a cognitive prosthetic — it extends memory, forces clarity, enables revision. The abacus, the calculator, the spreadsheet: each shifted what we considered "mental labor." LLMs shift it further, and faster, than anything before.\n\nThe risk is not superintelligence gone rogue. The risk is subtler: the slow atrophy of the effort required to think badly before thinking well. Struggle is where learning lives. If we skip struggle, we may arrive at answers without ever building the capacity to evaluate them.\n\nUse these tools. Use them boldly. But keep something sacred: the first draft, the unassisted argument, the thought you had to work for.', createdAt: '2025-04-01T14:05:00Z', updatedAt: null },
+    { id: 'p3', authorId: 'u3', title: 'Monsoon Notes', category: 'Poetry', excerpt: 'A meditation in prose and verse on the first rains over the Coromandel Coast.', content: 'The sky turns the colour of old pewter.\nEveryone looks up at once — strangers on a bus, a woman hanging wet clothes, a dog with no ambitions.\n\nMonsoon does not arrive. It is remembered.\n\nThe smell comes first. Petrichor, they call it — earth releasing memory it stored in the dry months. Every rain is a reckoning: the land telling you what it held in silence.\n\nIn my grandmother\'s house, the first rains meant a particular ritual: windows flung open at exactly the wrong moment, damp rushing in, laughter, the quick gathering of things from windowsills. No one moved efficiently. Joy is rarely efficient.\n\nI live in an apartment now. The windows are sealed against dust. I watch the rain on glass and feel the old homesickness — not for a place, exactly, but for a version of time that moved at the speed of seasons.\n\nThe dog has gone inside.\nThe woman\'s clothes are soaked.\nThe bus passengers have all looked back at their phones.\n\nBut the smell remains, rising.\nEarth remembering.', createdAt: '2025-04-18T08:44:00Z', updatedAt: null },
+    { id: 'p4', authorId: 'u1', title: 'The Discipline of Beginning Again', category: 'Essays', excerpt: 'Every creative practice has a way of going stale. The question is not how to avoid it, but how to return.', content: 'There is a particular kind of despair that visits writers around the third month of a project. The initial enthusiasm has burned off. The end is not yet visible. The middle, which no one warned you about, is vast and featureless.\n\nThis is when most projects die.\n\nNot from a single dramatic failure — from a series of mornings where you found something else to do instead. The dishes. The email. The article about something that seemed urgent at the time.\n\nBeginning again is not the same as starting over. When you return after absence — whether hours or months — you bring something the fresh start lacks: experience of the work\'s shape, its resistance, its particular weight.\n\nThe Japanese concept of kata — the repetition of fundamental forms until they become instinctive — applies to any practice. You do not skip fundamentals once you have "mastered" them. You return to them endlessly, finding new things each time because you have changed.\n\nSo when the work goes cold: do not wait for inspiration. Sit down. Touch the thing. Write one sentence, even a bad one. The discipline is not in never stopping — it is in always knowing how to begin again.', createdAt: '2025-04-25T11:30:00Z', updatedAt: null },
+  ];
+  const comments = [
+    { id: 'c1', postId: 'p1', authorId: 'u2', text: 'This brought me back to a summer I spent re-reading Proust. Slow reading changed how I write. Thank you, Eleanor.', createdAt: '2025-03-13T09:10:00Z' },
+    { id: 'c2', postId: 'p1', authorId: 'u3', text: 'The Paul Valéry reference is perfect. I think the same applies to poems you read, not just write.', createdAt: '2025-03-14T15:22:00Z' },
+    { id: 'c3', postId: 'p2', authorId: 'u1', text: 'The "struggle is where learning lives" line is going to stay with me. Beautifully argued.', createdAt: '2025-04-02T10:00:00Z' },
+    { id: 'c4', postId: 'p3', authorId: 'u2', text: '"Earth remembering." That phrase alone is worth the whole piece. Stunning, Priya.', createdAt: '2025-04-19T07:55:00Z' },
+    { id: 'c5', postId: 'p4', authorId: 'u3', text: 'I needed this today. Third month of a novel draft. Sitting down now.', createdAt: '2025-04-26T06:30:00Z' },
+  ];
+  DB.saveUsers(users);
+  DB.savePosts(posts);
+  DB.saveComments(comments);
+  DB.set('seeded', true);
+}
+
+// ── State ─────────────────────────────────────────────
+let currentUser = DB.getSession();
+let currentPage = 'home';
+let currentPostId = null;
+let editingPostId = null;
+let currentFilter = 'All';
+let searchQuery = '';
+let confirmCallback = null;
+
+// ── Router ────────────────────────────────────────────
+function navigate(page, postId = null, editing = false) {
+  currentPage = page;
+  currentPostId = postId;
+  editingPostId = editing ? postId : null;
+  window.scrollTo(0,0);
+  renderPage();
+}
+
+function renderPage() {
+  renderNav();
+  const p = document.getElementById('page');
+  p.innerHTML = '';
+
+  if (currentPage === 'home') {
+    p.innerHTML = renderHome();
+    bindHomeEvents();
+  } else if (currentPage === 'post') {
+    p.innerHTML = renderPostDetail();
+    bindPostDetailEvents();
+  } else if (currentPage === 'write' || currentPage === 'edit') {
+    p.innerHTML = renderWritePage();
+    bindWriteEvents();
+  } else if (currentPage === 'profile') {
+    p.innerHTML = renderProfile();
+    bindProfileEvents();
+  }
+}
+
+// ── Navbar ────────────────────────────────────────────
+function renderNav() {
+  const nav = document.getElementById('nav-actions');
+  if (currentUser) {
+    nav.innerHTML = `
+      <button class="btn btn-primary btn-sm" onclick="navigate('write')">✦ New Post</button>
+      <div class="nav-user">
+        <div class="nav-avatar" onclick="navigate('profile')" style="cursor:pointer">${initials(currentUser.name)}</div>
+        <span style="cursor:pointer" onclick="navigate('profile')">${currentUser.name.split(' ')[0]}</span>
+        <button class="btn btn-ghost btn-sm" onclick="logout()">Sign out</button>
+      </div>`;
+  } else {
+    nav.innerHTML = `
+      <button class="btn btn-ghost btn-sm" onclick="showAuth('login')">Sign in</button>
+      <button class="btn btn-primary btn-sm" onclick="showAuth('register')">Get started</button>`;
+  }
+}
+
+// ── Home Page ─────────────────────────────────────────
+function renderHome() {
+  const allPosts = DB.getPosts().sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const cats = ['All', ...new Set(allPosts.map(p => p.category))];
+  let posts = allPosts;
+  if (currentFilter !== 'All') posts = posts.filter(p => p.category === currentFilter);
+  if (searchQuery) posts = posts.filter(p =>
+    p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    p.excerpt.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  return `<div id="home-page" class="fade-in">
+    <div class="hero">
+      <h1>Stories worth <em>reading</em></h1>
+      <p>A curated platform for thoughtful writing on literature, technology, culture, and the spaces between.</p>
+      ${currentUser ? `<button class="btn btn-primary" onclick="navigate('write')">✦ Start Writing</button>` : `<button class="btn btn-primary" onclick="showAuth('register')">Join Inkwell</button>`}
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">Latest Posts</div>
+      <div class="search-bar">
+        <span class="search-icon">⌕</span>
+        <input type="text" placeholder="Search posts…" value="${searchQuery}" id="search-input" oninput="onSearch(this.value)">
+      </div>
+    </div>
+
+    <div class="category-pills">
+      ${cats.map(c => `<div class="pill ${currentFilter===c?'active':''}" onclick="filterCat('${c}')">${c}</div>`).join('')}
+    </div>
+
+    <div class="posts-grid" id="posts-grid">
+      ${posts.length ? posts.map(renderPostCard).join('') : `
+        <div class="no-posts">
+          <div class="icon">📝</div>
+          <h3>No posts found</h3>
+          <p>Try a different filter or search term</p>
+        </div>`}
+    </div>
+  </div>`;
+}
+
+function renderPostCard(post) {
+  const author = DB.getUserById(post.authorId);
+  const comments = DB.getCommentsByPost(post.id).length;
+  const date = formatDate(post.createdAt);
+  return `<div class="post-card fade-in" onclick="navigate('post','${post.id}')">
+    <div class="post-category">${post.category}</div>
+    <div class="post-title">${escHtml(post.title)}</div>
+    <div class="post-excerpt">${escHtml(post.excerpt)}</div>
+    <div class="post-meta">
+      <div class="post-author">
+        <div class="mini-avatar">${initials(author ? author.name : '?')}</div>
+        <span>${author ? author.name : 'Unknown'}</span>
+      </div>
+      <div class="post-stats">
+        <span class="stat">💬 ${comments}</span>
+        <span>${date}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function bindHomeEvents() {}
+
+function onSearch(val) {
+  searchQuery = val;
+  document.getElementById('posts-grid').innerHTML = (() => {
+    let posts = DB.getPosts().sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+    if (currentFilter !== 'All') posts = posts.filter(p => p.category === currentFilter);
+    if (val) posts = posts.filter(p =>
+      p.title.toLowerCase().includes(val.toLowerCase()) ||
+      p.excerpt.toLowerCase().includes(val.toLowerCase())
+    );
+    return posts.length ? posts.map(renderPostCard).join('') : `<div class="no-posts"><div class="icon">🔍</div><h3>No results</h3><p>Try different keywords</p></div>`;
+  })();
+}
+
+function filterCat(cat) {
+  currentFilter = cat;
+  renderPage();
+}
+
+// ── Post Detail ───────────────────────────────────────
+function renderPostDetail() {
+  const post = DB.getPostById(currentPostId);
+  if (!post) return '<div style="text-align:center;padding:80px;color:var(--text-muted)">Post not found.</div>';
+  const author = DB.getUserById(post.authorId);
+  const comments = DB.getCommentsByPost(post.id);
+  const isOwner = currentUser && currentUser.id === post.authorId;
+
+  return `<div id="post-detail" class="fade-in">
+    <button class="back-btn" onclick="navigate('home')">← Back to posts</button>
+    <div class="post-header">
+      <div class="post-full-category">${post.category}</div>
+      <h1 class="post-full-title">${escHtml(post.title)}</h1>
+      <div class="post-full-meta">
+        <div class="post-author" style="gap:10px">
+          <div class="mini-avatar" style="width:32px;height:32px;font-size:0.8rem">${initials(author?author.name:'?')}</div>
+          <div>
+            <div style="font-weight:600;font-size:0.9rem">${author ? author.name : 'Unknown'}</div>
+            <div style="font-size:0.78rem;color:var(--text-muted)">${formatDate(post.createdAt)}${post.updatedAt ? ' · Edited' : ''}</div>
+          </div>
+        </div>
+        <span class="tag">${post.category}</span>
+        ${isOwner ? `<div class="post-full-actions">
+          <button class="btn btn-ghost btn-sm" onclick="navigate('edit','${post.id}',true)">✎ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="confirmDelete('post','${post.id}')">⌫ Delete</button>
+        </div>` : ''}
+      </div>
+    </div>
+    <div class="post-body">${escHtml(post.content)}</div>
+
+    <div id="comments-section">
+      <div class="comments-title">
+        Comments <span class="comments-count" id="comment-count">${comments.length}</span>
+      </div>
+      ${currentUser ? `
+      <div class="comment-form">
+        <h4>Share your thoughts</h4>
+        <div class="form-group">
+          <textarea id="comment-text" placeholder="Write a thoughtful comment…" rows="3"></textarea>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="submitComment('${post.id}')">Post Comment</button>
+      </div>` : `
+      <div class="comment-form" style="text-align:center;padding:32px">
+        <p style="color:var(--text-muted);margin-bottom:16px">Sign in to join the conversation</p>
+        <button class="btn btn-primary btn-sm" onclick="showAuth('login')">Sign in</button>
+      </div>`}
+      <div id="comments-list">
+        ${comments.length ? comments.map(renderComment).join('') : '<p style="color:var(--text-muted);font-size:0.9rem">No comments yet — be the first.</p>'}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderComment(c) {
+  const author = DB.getUserById(c.authorId);
+  const canDelete = currentUser && (currentUser.id === c.authorId || currentUser.id === DB.getPostById(currentPostId)?.authorId);
+  return `<div class="comment-item" id="comment-${c.id}">
+    <div class="comment-avatar">${initials(author?author.name:'?')}</div>
+    <div class="comment-content">
+      <div class="comment-header">
+        <span class="comment-author">${author ? author.name : 'Unknown'}</span>
+        <span class="comment-date">${formatDate(c.createdAt)}</span>
+        ${canDelete ? `<button class="comment-delete" onclick="deleteComment('${c.id}')">✕</button>` : ''}
+      </div>
+      <div class="comment-text">${escHtml(c.text)}</div>
+    </div>
+  </div>`;
+}
+
+function bindPostDetailEvents() {}
+
+function submitComment(postId) {
+  if (!currentUser) { showAuth('login'); return; }
+  const text = document.getElementById('comment-text').value.trim();
+  if (!text) { showToast('Write something first!', 'error'); return; }
+  const comment = {
+    id: 'c' + Date.now(),
+    postId, authorId: currentUser.id,
+    text, createdAt: new Date().toISOString()
+  };
+  const comments = DB.getComments();
+  comments.push(comment);
+  DB.saveComments(comments);
+  document.getElementById('comment-text').value = '';
+  const list = document.getElementById('comments-list');
+  list.innerHTML += renderComment(comment);
+  document.getElementById('comment-count').textContent = DB.getCommentsByPost(postId).length;
+  showToast('Comment posted!', 'success');
+}
+
+function deleteComment(commentId) {
+  confirmAction('Delete this comment?', 'This cannot be undone.', () => {
+    const comments = DB.getComments().filter(c => c.id !== commentId);
+    DB.saveComments(comments);
+    const el = document.getElementById('comment-' + commentId);
+    if (el) el.remove();
+    document.getElementById('comment-count').textContent = DB.getCommentsByPost(currentPostId).length;
+    showToast('Comment deleted.', 'success');
+  });
+}
+
+// ── Write / Edit Post ─────────────────────────────────
+function renderWritePage() {
+  const isEdit = currentPage === 'edit';
+  const post = isEdit ? DB.getPostById(editingPostId) : null;
+  const cats = ['Technology','Literature','Essays','Poetry','Science','Culture','Travel','Other'];
+
+  return `<div id="write-page" class="fade-in">
+    <div class="write-header">
+      <h1>${isEdit ? 'Edit Post' : 'New Post'}</h1>
+      <p>${isEdit ? 'Update your story below.' : 'Share your story with the Inkwell community.'}</p>
+    </div>
+    <div class="write-form">
+      <input type="text" id="post-title-input" placeholder="Your title here…" value="${isEdit ? escHtml(post.title) : ''}">
+      <div class="write-toolbar">
+        <div class="form-group" style="margin:0;flex-direction:row;align-items:center;gap:8px">
+          <label style="text-transform:none;letter-spacing:0;font-size:0.85rem;color:var(--text-muted)">Category:</label>
+          <select id="post-category" style="width:auto;padding:7px 12px">
+            ${cats.map(c => `<option value="${c}" ${isEdit && post.category===c?'selected':''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        <div class="char-count" id="char-count">0 words</div>
+      </div>
+      <div class="form-group">
+        <label>Content</label>
+        <textarea id="post-content-input" placeholder="Tell your story…" oninput="updateWordCount()">${isEdit ? escHtml(post.content) : ''}</textarea>
+      </div>
+      <div class="form-group">
+        <label>Excerpt <span style="font-weight:300;text-transform:none">(optional — auto-generated if blank)</span></label>
+        <input type="text" id="post-excerpt-input" placeholder="A short summary of your post…" value="${isEdit ? escHtml(post.excerpt) : ''}">
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn btn-primary" onclick="${isEdit ? `savePost('${editingPostId}')` : 'publishPost()'}">
+          ${isEdit ? '✓ Save Changes' : '✦ Publish'}
+        </button>
+        <button class="btn btn-ghost" onclick="navigate('home')">Cancel</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function bindWriteEvents() {
+  updateWordCount();
+}
+
+function updateWordCount() {
+  const t = document.getElementById('post-content-input');
+  if (!t) return;
+  const words = t.value.trim().split(/\s+/).filter(Boolean).length;
+  document.getElementById('char-count').textContent = `${words} word${words!==1?'s':''}`;
+}
+
+function publishPost() {
+  if (!currentUser) { showAuth('login'); return; }
+  const title = document.getElementById('post-title-input').value.trim();
+  const content = document.getElementById('post-content-input').value.trim();
+  const category = document.getElementById('post-category').value;
+  let excerpt = document.getElementById('post-excerpt-input').value.trim();
+  if (!title) { showToast('Please add a title.', 'error'); return; }
+  if (!content || content.length < 50) { showToast('Content must be at least 50 characters.', 'error'); return; }
+  if (!excerpt) excerpt = content.substring(0, 180).trim() + (content.length > 180 ? '…' : '');
+  const post = {
+    id: 'p' + Date.now(),
+    authorId: currentUser.id,
+    title, content, excerpt, category,
+    createdAt: new Date().toISOString(),
+    updatedAt: null
+  };
+  const posts = DB.getPosts();
+  posts.push(post);
+  DB.savePosts(posts);
+  showToast('Post published! 🎉', 'success');
+  navigate('post', post.id);
+}
+
+function savePost(postId) {
+  const title = document.getElementById('post-title-input').value.trim();
+  const content = document.getElementById('post-content-input').value.trim();
+  const category = document.getElementById('post-category').value;
+  let excerpt = document.getElementById('post-excerpt-input').value.trim();
+  if (!title) { showToast('Please add a title.', 'error'); return; }
+  if (!content || content.length < 50) { showToast('Content must be at least 50 characters.', 'error'); return; }
+  if (!excerpt) excerpt = content.substring(0, 180).trim() + (content.length > 180 ? '…' : '');
+  const posts = DB.getPosts();
+  const idx = posts.findIndex(p => p.id === postId);
+  if (idx === -1) return;
+  posts[idx] = { ...posts[idx], title, content, excerpt, category, updatedAt: new Date().toISOString() };
+  DB.savePosts(posts);
+  showToast('Post updated!', 'success');
+  navigate('post', postId);
+}
+
+function confirmDelete(type, id) {
+  confirmAction(`Delete this ${type}?`, 'This action cannot be undone.', () => {
+    if (type === 'post') {
+      DB.savePosts(DB.getPosts().filter(p => p.id !== id));
+      DB.saveComments(DB.getComments().filter(c => c.postId !== id));
+      showToast('Post deleted.', 'success');
+      navigate('home');
+    }
+  });
+}
+
+// ── Profile Page ──────────────────────────────────────
+function renderProfile() {
+  if (!currentUser) { navigate('home'); return ''; }
+  const myPosts = DB.getPosts().filter(p => p.authorId === currentUser.id)
+    .sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const myComments = DB.getComments().filter(c => c.authorId === currentUser.id);
+
+  return `<div id="profile-page" class="fade-in">
+    <div class="profile-banner">
+      <div class="profile-big-avatar">${initials(currentUser.name)}</div>
+      <div class="profile-info">
+        <h2>${escHtml(currentUser.name)}</h2>
+        <p style="color:var(--text-muted);margin-top:4px">@${currentUser.username}</p>
+        <p style="font-size:0.9rem;margin-top:8px;max-width:400px">${escHtml(currentUser.bio || 'No bio yet.')}</p>
+      </div>
+      <div class="profile-stats">
+        <div class="profile-stat"><div class="val">${myPosts.length}</div><div class="lbl">Posts</div></div>
+        <div class="profile-stat"><div class="val">${myComments.length}</div><div class="lbl">Comments</div></div>
+        <div class="profile-stat"><div class="val">${DB.getComments().filter(c => myPosts.some(p=>p.id===c.postId)).length}</div><div class="lbl">Received</div></div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">My Posts</div>
+      <button class="btn btn-primary btn-sm" onclick="navigate('write')">✦ New Post</button>
+    </div>
+    <div class="posts-grid">
+      ${myPosts.length ? myPosts.map(renderPostCard).join('') : `
+        <div class="no-posts" style="padding:40px">
+          <div class="icon">✍️</div>
+          <h3>No posts yet</h3>
+          <p>Start writing your first story</p>
+        </div>`}
+    </div>
+  </div>`;
+}
+
+function bindProfileEvents() {}
+
+// ── Auth ──────────────────────────────────────────────
+function showAuth(mode) {
+  removeModal();
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.id = 'auth-overlay';
+  overlay.onclick = (e) => { if (e.target === overlay) removeModal(); };
+
+  if (mode === 'login') {
+    overlay.innerHTML = `<div class="modal">
+      <h2>Welcome back</h2>
+      <p class="subtitle">Sign in to your Inkwell account</p>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="auth-email" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="auth-password" placeholder="Your password" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:16px">Demo: <code style="background:var(--surface2);padding:2px 6px;border-radius:3px">eleanor@inkwell.io</code> / <code style="background:var(--surface2);padding:2px 6px;border-radius:3px">demo123</code></div>
+      <button class="btn btn-primary" style="width:100%" onclick="doLogin()">Sign in</button>
+      <div class="modal-footer">Don't have an account? <a onclick="showAuth('register')">Join Inkwell</a></div>
+    </div>`;
+  } else {
+    overlay.innerHTML = `<div class="modal">
+      <h2>Join Inkwell</h2>
+      <p class="subtitle">Create your account and start writing</p>
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="reg-name" placeholder="Your full name">
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="reg-username" placeholder="your_handle">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="reg-password" placeholder="Min 6 characters" onkeydown="if(event.key==='Enter')doRegister()">
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="doRegister()">Create Account</button>
+      <div class="modal-footer">Already have an account? <a onclick="showAuth('login')">Sign in</a></div>
+    </div>`;
+  }
+  document.body.appendChild(overlay);
+}
+
+function doLogin() {
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const user = DB.getUsers().find(u => u.email === email && u.password === password);
+  if (!user) { showToast('Invalid email or password.', 'error'); return; }
+  currentUser = user;
+  DB.setSession(user);
+  removeModal();
+  showToast(`Welcome back, ${user.name.split(' ')[0]}! 👋`, 'success');
+  renderPage();
+}
+
+function doRegister() {
+  const name = document.getElementById('reg-name').value.trim();
+  const username = document.getElementById('reg-username').value.trim().toLowerCase().replace(/\s+/g,'_');
+  const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const password = document.getElementById('reg-password').value;
+  if (!name || !username || !email || !password) { showToast('Please fill all fields.', 'error'); return; }
+  if (password.length < 6) { showToast('Password must be at least 6 characters.', 'error'); return; }
+  const users = DB.getUsers();
+  if (users.find(u => u.email === email)) { showToast('This email is already registered.', 'error'); return; }
+  if (users.find(u => u.username === username)) { showToast('Username already taken.', 'error'); return; }
+  const user = { id: 'u' + Date.now(), name, username, email, password, bio: '', joined: new Date().toISOString().split('T')[0] };
+  users.push(user);
+  DB.saveUsers(users);
+  currentUser = user;
+  DB.setSession(user);
+  removeModal();
+  showToast(`Welcome to Inkwell, ${name.split(' ')[0]}! ✦`, 'success');
+  renderPage();
+}
+
+function logout() {
+  currentUser = null;
+  DB.clearSession();
+  currentPage = 'home';
+  showToast('Signed out. See you soon!', 'success');
+  renderPage();
+}
+
+function removeModal() {
+  const el = document.getElementById('auth-overlay') || document.getElementById('confirm-overlay');
+  if (el) el.remove();
+}
+
+// ── Confirm Dialog ────────────────────────────────────
+function confirmAction(title, message, cb) {
+  removeModal();
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.id = 'confirm-overlay';
+  overlay.innerHTML = `<div class="confirm-dialog">
+    <h3>${title}</h3>
+    <p>${message}</p>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost" onclick="removeModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="runConfirm()">Delete</button>
+    </div>
+  </div>`;
+  confirmCallback = cb;
+  document.body.appendChild(overlay);
+}
+
+function runConfirm() {
+  removeModal();
+  if (confirmCallback) { confirmCallback(); confirmCallback = null; }
+}
+
+// ── Toast ─────────────────────────────────────────────
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  container.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(10px)'; t.style.transition='all 0.3s'; setTimeout(()=>t.remove(), 300); }, 3000);
+}
+
+// ── Helpers ───────────────────────────────────────────
+function initials(name) {
+  return name.split(' ').map(n=>n[0]).join('').toUpperCase().substring(0,2);
+}
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function formatDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+}
+
+// ── Boot ──────────────────────────────────────────────
+seedDemoData();
+renderPage();
+</script>
+</body>
+</html>
